@@ -23,3 +23,7 @@ Jest and its imported globals are pinned to 29.7.0 for the Node 14 line used by
 the existing Dockerfile. The Babel test dependency's Browserslist and Node
 release-data versions are constrained to avoid a Node 18-only transitive
 requirement; these packages are development dependencies.
+
+The customer-auth GitHub Actions workflow runs these tests and lints the test
+files on Node 14.21.3 and Node 24 when customer-auth files or its workflow change.
+The Node 14 job installs npm 8 to read the existing version 3 lockfile.

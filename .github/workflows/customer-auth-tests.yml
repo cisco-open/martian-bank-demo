@@ -1,0 +1,50 @@
+# Copyright (c) 2026 Cisco Systems, Inc. and its affiliates All rights reserved.
+# Use of this source code is governed by a BSD-style
+# license that can be found in the LICENSE file.
+
+name: Customer-auth tests
+
+on:
+  pull_request:
+    paths:
+      - 'customer-auth/**'
+      - '.github/workflows/customer-auth-tests.yml'
+  push:
+    paths:
+      - 'customer-auth/**'
+      - '.github/workflows/customer-auth-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['14.21.3', '24']
+    defaults:
+      run:
+        working-directory: customer-auth
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install npm compatible with Node 14 and lockfile v3
+        if: matrix.node == '14.21.3'
+        run: npm install --global npm@8.19.4 --ignore-scripts --no-audit --no-fund
+      - name: Record runtime versions
+        run: |
+          node --version
+          npm --version
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run controller tests
+        run: npm test -- --runInBand
+      - name: Lint test files
+        run: ./node_modules/.bin/eslint --no-fix test/userController.test.js jest.config.cjs
