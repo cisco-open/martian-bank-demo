@@ -102,7 +102,6 @@ const getSpecificATM = asyncHandler(async (req, res) => {
     });
   } else {
     res.status(404).json({ message: "ATM information not found" });
-    throw new Error("ATM not found");
   }
 });
 
