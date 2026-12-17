@@ -1,6 +1,10 @@
 import { jest } from "@jest/globals";
+import express from "express";
+import http from "http";
+import { once } from "events";
 import ATM from "../models/atmModel.js";
 import { addATM, getATMs, getSpecificATM } from "./atmController.js";
+import { errorHandler } from "../middleware/errorMiddleware.js";
 
 function makeResponse() {
   return { status: jest.fn().mockReturnThis(), json: jest.fn() };
@@ -63,6 +67,50 @@ describe("getSpecificATM", () => {
     await getSpecificATM({ params: { id: "missing" } }, res, jest.fn());
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith({ message: "ATM information not found" });
+  });
+
+  test("forwards a failed lookup to Express without sending a response", async () => {
+    const error = new Error("database unavailable");
+    jest.spyOn(ATM, "findById").mockRejectedValue(error);
+    const res = makeResponse();
+    const next = jest.fn();
+
+    await getSpecificATM({ params: { id: "abc" } }, res, next);
+
+    expect(next).toHaveBeenCalledWith(error);
+    expect(res.json).not.toHaveBeenCalled();
+  });
+
+  test("a missing ATM sends one HTTP response without entering error middleware", async () => {
+    jest.spyOn(ATM, "findById").mockResolvedValue(null);
+    const errors = [];
+    const app = express();
+    app.get("/atm/:id", getSpecificATM);
+    app.use((err, req, res, next) => {
+      errors.push(err);
+      errorHandler(err, req, res, next);
+    });
+    app.use((err, req, res, next) => {
+      errors.push(err);
+      if (!res.writableEnded) res.end();
+    });
+    const server = app.listen(0, "127.0.0.1");
+    try {
+      await once(server, "listening");
+      const response = await new Promise((resolve, reject) => {
+        http.get(`http://127.0.0.1:${server.address().port}/atm/missing`, res => {
+          let body = "";
+          res.setEncoding("utf8");
+          res.on("data", chunk => { body += chunk; });
+          res.on("end", () => resolve({ status: res.statusCode, body: JSON.parse(body) }));
+          res.on("error", reject);
+        }).on("error", reject);
+      });
+      expect(response).toEqual({ status: 404, body: { message: "ATM information not found" } });
+      expect(errors).toEqual([]);
+    } finally {
+      await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    }
   });
 });
 
