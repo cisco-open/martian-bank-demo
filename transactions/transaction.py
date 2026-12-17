@@ -95,22 +95,22 @@ class TransactionGeneric:
         # logging.debug(f"Account Number: {account_number}")
 
         # find based on account number only based on sender
-        transactions_credit = collection_transactions.find({"sender": account_number})
-        transactions_debit = collection_transactions.find({"receiver": account_number})
+        outgoing_transactions = collection_transactions.find({"sender": account_number})
+        incoming_transactions = collection_transactions.find({"receiver": account_number})
 
         transactions_list = []
-        for t in transactions_credit:
+        for t in outgoing_transactions:
             temp_t = {
                 "account_number": t["receiver"],
                 "amount": t["amount"],
                 "reason": t["reason"],
                 "time_stamp": f"{t['time_stamp']}",
-                "type": "credit",
+                "type": "debit",
                 "transaction_id": str(t["_id"]),
             }
             transactions_list.append(temp_t)
 
-        for t in transactions_debit:
+        for t in incoming_transactions:
             temp_t = {
                 "account_number": t["receiver"],
                 "amount": t["amount"],
