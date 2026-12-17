@@ -172,6 +172,7 @@ def test_history_serializes_records_from_both_queries(service, invoke):
     result = invoke('history', {'account_number': 'account'})
     assert [entry['transaction_id'] for entry in result] == [str(value) for value in identifiers]
     assert [entry['amount'] for entry in result] == [25, 50]
+    assert [entry['type'] for entry in result] == ['debit', 'credit']
     assert [entry['reason'] for entry in result] == ['Lunch', 'Refund']
     assert [entry['time_stamp'] for entry in result] == ['2026-01-01 00:00:00', '2026-01-02 00:00:00']
     assert all('_id' not in entry for entry in result)
